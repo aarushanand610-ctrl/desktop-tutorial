@@ -1,3 +1,9 @@
+{"heroMode":"savings","labels":{"title":"Day-1 Salary Autopsy (₹9,000/mo)","subtitle":"See how fast fixed Day-1 bills eat your paycheck—and what actually stays","heroSubtitle":"Remaining cash after expenses","incomeLabel":"Monthly income","expenseLabel":"Day-1 expenses","slidersTitle":"Stress-test your paycheck","footerNote":"Illustrative Day-1 stress test (not a national average). Drag sliders to test bills and remaining cash after expenses.","currencySymbol":"₹","currencyLocale":"en-IN","savingsLabel":"Left after expenses","deficitLabel":"Shortfall after expenses"},"nodes":[{"key":"salary","label":"Monthly Income","type":"income","parent":"total_income","colorVar":"--chart-1","value":9000,"slider":{"min":2000,"max":30000,"step":500}},{"key":"total_income","label":"Total Income","type":"income","parent":null,"colorVar":"--chart-1","value":9000},{"key":"spending","label":"Day-1 Expenses","type":"expense","parent":null,"colorVar":"--chart-4"},{"key":"rent_commute","label":"Rent & Commute","type":"expense","parent":"spending","colorVar":"--chart-2","value":4500,"slider":{"min":0,"max":15000,"step":250}},{"key":"subscriptions","label":"Gym & Subscriptions","type":"expense","parent":"spending","colorVar":"--chart-5","value":2000,"slider":{"min":0,"max":8000,"step":100}},{"key":"existing_emis","label":"EMIs & BNPL","type":"expense","parent":"spending","colorVar":"--chart-4","value":3000,"slider":{"min":0,"max":15000,"step":250}}]}
+```eof
+
+Here is the patched, stage-ready `index.html` with all three fixes baked in: a **red overflow/rollover ribbon** when expenses exceed income, **responsive SVG label spacing** for phones and projectors, and **clearer preset states** (`Baseline`, `BNPL Rollover (+₹750)`, `Pay Raise (+₹2,000)`, plus an active highlight so you never lose track of a stacked click).
+
+```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,346 +12,383 @@
   <title>Day-1 Salary Autopsy — EDUTRI</title>
   <style>
     :root {
-      --bg: #080d14;
-      --panel: #101824;
-      --panel-2: #162131;
-      --border: #253449;
-      --text: #f3f6fa;
+      --bg: #070b12;
+      --card: #0f1724;
+      --card-2: #162133;
+      --line: #26364d;
+      --text: #f8fafc;
       --muted: #94a3b8;
-      --income: #22c55e;
-      --rent: #38bdf8;
-      --gym: #a78bfa;
-      --bnpl: #fb7185;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --green: #22c55e;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+      --red: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 20px 14px 36px;
+      padding: 18px 12px 36px;
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #132033 0%, var(--bg) 58%);
       color: var(--text);
+      background:
+        radial-gradient(900px 420px at 15% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(800px 400px at 90% 0%, rgba(251, 113, 133, 0.14), transparent 55%),
+        var(--bg);
     }
-    .wrap {
-      max-width: 780px;
+    .shell {
+      max-width: 840px;
       margin: 0 auto;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
+      background: rgba(15, 23, 36, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 20px;
       padding: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
     }
-    .eyebrow {
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+    .tag {
       display: inline-block;
       font-size: 11px;
+      font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: #7dd3fc;
       background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+      border: 1px solid rgba(56, 189, 248, 0.3);
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 10px;
-      font-weight: 700;
+      margin-bottom: 8px;
     }
-    h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
-    .sub { margin: 6px 0 18px; color: var(--muted); font-size: 14px; }
+    h1 { margin: 0; font-size: clamp(22px, 3.4vw, 28px); letter-spacing: -0.025em; }
+    .sub { margin: 5px 0 0; color: var(--muted); font-size: 13.5px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: #60a5fa; transform: translateY(-1px); }
+    .btn.hot { border-color: rgba(251, 113, 133, 0.55); color: #fecdd3; }
+    .btn.active { border-color: #38bdf8; background: #1c2e47; }
 
     .kpis {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    @media (max-width: 620px) { .kpis { grid-template-columns: 1fr; } }
-    .kpi {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 12px 14px;
-    }
-    .kpi .k-label { font-size: 12px; color: var(--muted); }
-    .kpi .k-val { font-size: 22px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .kpi.neg { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.08); }
-    .kpi.pos { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.08); }
-
-    .chart-card {
-      background: #0b111a;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 16px;
-    }
-    .chart-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-
-    svg.sankey { width: 100%; height: auto; display: block; }
-    .node-title { font-size: 12px; font-weight: 700; fill: #f8fafc; }
-    .node-val { font-size: 11px; fill: #cbd5e1; font-variant-numeric: tabular-nums; }
-
-    .bar-wrap { margin-top: 12px; }
-    .bar {
-      height: 12px;
-      border-radius: 999px;
-      overflow: hidden;
-      display: flex;
-      background: #1e293b;
-    }
-    .bar > div { transition: width 0.2s ease; }
-
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
       gap: 12px;
+      margin-bottom: 14px;
     }
-    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
-    .slider-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
+    @media (max-width: 640px) { .kpis { grid-template-columns: 1fr; } }
+    .kpi {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px 15px;
     }
-    .slider-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-    .slider-top .amt { font-variant-numeric: tabular-nums; color: #e2e8f0; }
-    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 25px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .kpi.bad { border-color: rgba(239, 68, 68, 0.7); background: rgba(239, 68, 68, 0.11); }
+    .kpi.good { border-color: rgba(34, 197, 94, 0.6); background: rgba(34, 197, 94, 0.1); }
 
-    .footer {
-      margin-top: 14px;
+    .stage {
+      background: #0a1019;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .stage-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 10px;
-      align-items: center;
+      gap: 8px;
       font-size: 12px;
       color: var(--muted);
+      margin-bottom: 8px;
     }
-    button {
-      background: #1e293b;
-      color: var(--text);
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; }
+    .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    svg.sankey { width: 100%; height: auto; display: block; }
+    .n-title { font-size: 12.5px; font-weight: 700; fill: #f8fafc; }
+    .n-val { font-size: 11.5px; fill: #cbd5e1; font-variant-numeric: tabular-nums; }
+
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
     }
-    button:hover { background: #273549; }
+    @media (max-width: 640px) { .sliders { grid-template-columns: 1fr; } }
+    .ctrl {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+    .ctrl-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .ctrl-top span:last-child { font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+
+    .footnote {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="eyebrow">EDUTRI India · BNPL Autopsy</div>
-    <h1>Day-1 Salary Autopsy</h1>
-    <p class="sub">Fixed drains hitting on payday before food even enters the month.</p>
-
-    <div class="kpis">
-      <div class="kpi">
-        <div class="k-label">Monthly Income</div>
-        <div class="k-val" id="kpiIncome">₹9,000</div>
+  <div class="shell">
+    <div class="top">
+      <div>
+        <div class="tag">EDUTRI India · Slide 3 Live Autopsy</div>
+        <h1>Day-1 Salary Autopsy</h1>
+        <p class="sub">Interactive paycheck stress test — see what actually stays after expenses.</p>
       </div>
-      <div class="kpi">
-        <div class="k-label">Day-1 Fixed Drains</div>
-        <div class="k-val" id="kpiDrains">₹9,500</div>
-      </div>
-      <div class="kpi neg" id="kpiNetCard">
-        <div class="k-label" id="kpiNetLabel">Pre-Food Deficit</div>
-        <div class="k-val" id="kpiNet">-₹500</div>
+      <div class="presets">
+        <button class="btn active" id="pBase" type="button">Baseline</button>
+        <button class="btn hot" id="pRoll" type="button">BNPL Rollover (+₹750)</button>
+        <button class="btn" id="pRaise" type="button">Pay Raise (+₹2,000)</button>
       </div>
     </div>
 
-    <div class="chart-card">
-      <div class="chart-head">
-        <span>Cashflow Flow Graph (Income → Drains)</span>
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Monthly Income</div>
+        <div class="val" id="kInc">₹9,000</div>
+        <div class="hint">Payday inflow</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Day-1 Expenses</div>
+        <div class="val" id="kExp">₹9,500</div>
+        <div class="hint" id="kShare">105.6% of paycheck</div>
+      </div>
+      <div class="kpi bad" id="kNetCard">
+        <div class="label" id="kNetLabel">Shortfall after expenses</div>
+        <div class="val" id="kNet">-₹500</div>
+        <div class="hint" id="kRunway">Overdrawn on Day 1 by ₹500</div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-bar">
+        <strong>Paycheck Flow Graph</strong>
         <div class="legend">
-          <span><i class="dot" style="background:var(--income)"></i>Income</span>
-          <span><i class="dot" style="background:var(--rent)"></i>Rent & Commute</span>
-          <span><i class="dot" style="background:var(--gym)"></i>Gym & Subs</span>
-          <span><i class="dot" style="background:var(--bnpl)"></i>EMIs & BNPL</span>
+          <span><i style="background:var(--green)"></i>Income</span>
+          <span><i style="background:var(--cyan)"></i>Rent & Commute</span>
+          <span><i style="background:var(--violet)"></i>Gym & Subs</span>
+          <span><i style="background:var(--rose)"></i>EMIs & BNPL</span>
+          <span><i style="background:var(--red)"></i>Overflow / Rollover</span>
         </div>
       </div>
-
-      <svg id="sankey" class="sankey" viewBox="0 0 720 260" role="img" aria-label="Salary flow chart">
+      <svg id="svg" class="sankey" viewBox="0 0 800 264" role="img" aria-label="Sankey flow diagram">
         <defs>
-          <linearGradient id="gIncome" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.72" />
-            <stop offset="100%" stop-color="#22c55e" stop-opacity="0.28" />
+          <linearGradient id="gR" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.82" />
           </linearGradient>
-          <linearGradient id="gRent" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
-            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.75" />
+          <linearGradient id="gG" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.82" />
           </linearGradient>
-          <linearGradient id="gGym" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
-            <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.75" />
+          <linearGradient id="gB" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#fb7185" stop-opacity="0.86" />
           </linearGradient>
-          <linearGradient id="gBnpl" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
-            <stop offset="100%" stop-color="#fb7185" stop-opacity="0.82" />
+          <linearGradient id="gO" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#ef4444" stop-opacity="0.85" />
           </linearGradient>
         </defs>
         <g id="flows"></g>
         <g id="nodes"></g>
       </svg>
-
-      <div class="bar-wrap">
-        <div class="bar">
-          <div id="barRent" style="background:var(--rent)"></div>
-          <div id="barGym" style="background:var(--gym)"></div>
-          <div id="barBnpl" style="background:var(--bnpl)"></div>
-        </div>
-      </div>
     </div>
 
-    <div class="grid">
-      <div class="slider-box">
-        <div class="slider-top"><span>Monthly Income</span><span class="amt" id="valIncome">₹9,000</span></div>
-        <input id="income" type="range" min="2000" max="30000" step="500" value="9000" />
+    <div class="sliders">
+      <div class="ctrl">
+        <div class="ctrl-top"><span>Monthly Income</span><span id="vInc">₹9,000</span></div>
+        <input id="inc" type="range" min="2000" max="30000" step="500" value="9000" />
       </div>
-      <div class="slider-box">
-        <div class="slider-top"><span>Rent & Commute</span><span class="amt" id="valRent">₹4,500</span></div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>Rent & Commute</span><span id="vRent">₹4,500</span></div>
         <input id="rent" type="range" min="0" max="15000" step="250" value="4500" />
       </div>
-      <div class="slider-box">
-        <div class="slider-top"><span>Gym & Subscriptions</span><span class="amt" id="valGym">₹2,000</span></div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>Gym & Subscriptions</span><span id="vGym">₹2,000</span></div>
         <input id="gym" type="range" min="0" max="8000" step="100" value="2000" />
       </div>
-      <div class="slider-box">
-        <div class="slider-top"><span>Standing EMIs & BNPL</span><span class="amt" id="valBnpl">₹3,000</span></div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>EMIs & BNPL</span><span id="vBnpl">₹3,000</span></div>
         <input id="bnpl" type="range" min="0" max="15000" step="250" value="3000" />
       </div>
     </div>
 
-    <div class="footer">
-      <span>Food is excluded here because it spans the whole month.</span>
-      <button type="button" id="resetBtn">Reset to Baseline</button>
+    <div class="footnote">
+      <span>Illustrative Day-1 stress test (not a national average).</span>
+      <span id="deltaTag">Rollover delta: ₹0 · Pay delta: ₹0</span>
     </div>
   </div>
 
   <script>
+    const BASE = { inc: 9000, rent: 4500, gym: 2000, bnpl: 3000 };
     const fmt = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
-    const els = {
-      income: document.getElementById("income"),
+    const s = {
+      inc: document.getElementById("inc"),
       rent: document.getElementById("rent"),
       gym: document.getElementById("gym"),
       bnpl: document.getElementById("bnpl"),
-      flows: document.getElementById("flows"),
-      nodes: document.getElementById("nodes"),
+    };
+    const flows = document.getElementById("flows");
+    const nodes = document.getElementById("nodes");
+    const pBase = document.getElementById("pBase");
+    const pRoll = document.getElementById("pRoll");
+    const pRaise = document.getElementById("pRaise");
+
+    const ribbon = (x1, y1a, y1b, x2, y2a, y2b, fill) => {
+      const mx = (x1 + x2) / 2;
+      return `<path d="M ${x1} ${y1a} C ${mx} ${y1a}, ${mx} ${y2a}, ${x2} ${y2a} L ${x2} ${y2b} C ${mx} ${y2b}, ${mx} ${y1b}, ${x1} ${y1b} Z" fill="${fill}" />`;
     };
 
-    function ribbon(x1, y1Top, y1Bot, x2, y2Top, y2Bot, fill) {
-      const mx = (x1 + x2) / 2;
-      return `<path d="M ${x1} ${y1Top} C ${mx} ${y1Top}, ${mx} ${y2Top}, ${x2} ${y2Top} L ${x2} ${y2Bot} C ${mx} ${y2Bot}, ${mx} ${y1Bot}, ${x1} ${y1Bot} Z" fill="${fill}" />`;
+    function syncPresetState(mode) {
+      [pBase, pRoll, pRaise].forEach((b) => b.classList.remove("active"));
+      if (mode) mode.classList.add("active");
     }
 
-    function render() {
-      const income = +els.income.value;
-      const rent = +els.rent.value;
-      const gym = +els.gym.value;
-      const bnpl = +els.bnpl.value;
-      const drains = rent + gym + bnpl;
-      const net = income - drains;
+    function draw() {
+      const inc = +s.inc.value, rent = +s.rent.value, gym = +s.gym.value, bnpl = +s.bnpl.value;
+      const exp = rent + gym + bnpl;
+      const left = inc - exp;
+      const overflow = Math.max(0, exp - inc);
+      const fundedExp = Math.max(0, exp - overflow);
 
-      document.getElementById("valIncome").textContent = fmt(income);
-      document.getElementById("valRent").textContent = fmt(rent);
-      document.getElementById("valGym").textContent = fmt(gym);
-      document.getElementById("valBnpl").textContent = fmt(bnpl);
+      document.getElementById("vInc").textContent = fmt(inc);
+      document.getElementById("vRent").textContent = fmt(rent);
+      document.getElementById("vGym").textContent = fmt(gym);
+      document.getElementById("vBnpl").textContent = fmt(bnpl);
 
-      document.getElementById("kpiIncome").textContent = fmt(income);
-      document.getElementById("kpiDrains").textContent = fmt(drains);
+      document.getElementById("kInc").textContent = fmt(inc);
+      document.getElementById("kExp").textContent = fmt(exp);
+      document.getElementById("kShare").textContent = `${((exp / Math.max(inc, 1)) * 100).toFixed(1)}% of paycheck`;
 
-      const netCard = document.getElementById("kpiNetCard");
-      const netLabel = document.getElementById("kpiNetLabel");
-      const netVal = document.getElementById("kpiNet");
-      if (net < 0) {
-        netCard.className = "kpi neg";
-        netLabel.textContent = "Pre-Food Deficit";
-        netVal.textContent = "-" + fmt(Math.abs(net));
+      const card = document.getElementById("kNetCard");
+      const label = document.getElementById("kNetLabel");
+      const val = document.getElementById("kNet");
+      const runway = document.getElementById("kRunway");
+      if (left < 0) {
+        card.className = "kpi bad";
+        label.textContent = "Shortfall after expenses";
+        val.textContent = "-" + fmt(Math.abs(left));
+        runway.textContent = `Overdrawn on Day 1 by ${fmt(Math.abs(left))}`;
       } else {
-        netCard.className = "kpi pos";
-        netLabel.textContent = "Pre-Food Buffer";
-        netVal.textContent = fmt(net);
+        card.className = "kpi good";
+        label.textContent = "Left after expenses";
+        val.textContent = fmt(left);
+        runway.textContent = `~${Math.floor(left / 300)} days at ₹300/day discretionary`;
       }
 
-      const denom = Math.max(income, drains, 1);
-      document.getElementById("barRent").style.width = (rent / denom) * 100 + "%";
-      document.getElementById("barGym").style.width = (gym / denom) * 100 + "%";
-      document.getElementById("barBnpl").style.width = (bnpl / denom) * 100 + "%";
+      const denom = Math.max(inc, exp, 1);
+      const scale = 196 / denom;
+      const top = 22, xL = 148, xR = 548, w = 16;
+      const incH = Math.max(18, inc * scale);
+      const rH = Math.max(6, rent * scale), gH = Math.max(6, gym * scale), bH = Math.max(6, bnpl * scale);
+      const oH = overflow > 0 ? Math.max(10, overflow * scale) : 0;
 
-      const topY = 24;
-      const maxH = 205;
-      const scale = maxH / denom;
-      const incH = Math.max(12, income * scale);
-      const rentH = Math.max(4, rent * scale);
-      const gymH = Math.max(4, gym * scale);
-      const bnplH = Math.max(4, bnpl * scale);
+      // Clamp funded ribbons to income height so overflow is visually separated
+      const fScale = exp > 0 ? Math.min(1, inc / exp) : 1;
+      const l0 = top;
+      const l1 = l0 + rent * fScale * scale;
+      const l2 = l1 + gym * fScale * scale;
+      const l3 = l2 + bnpl * fScale * scale;
 
-      const xL = 120, w = 16, xR = 540;
-      const incFlowsH = Math.min(incH, (rent + gym + bnpl) * scale);
-      const r0 = topY, r1 = r0 + rent * scale;
-      const g0 = r1, g1 = g0 + gym * scale;
-      const b0 = g1, b1 = b0 + bnpl * scale;
+      const rr0 = top, rr1 = rr0 + rH;
+      const rg0 = rr1 + 14, rg1 = rg0 + gH;
+      const rb0 = rg1 + 14, rb1 = rb0 + bH;
 
-      const rr0 = topY, rr1 = rr0 + rentH;
-      const rg0 = rr1 + 14, rg1 = rg0 + gymH;
-      const rb0 = rg1 + 14, rb1 = rb0 + bnplH;
+      const paths = [
+        ribbon(xL + w, l0, l1, xR, rr0, rr1, "url(#gR)"),
+        ribbon(xL + w, l1, l2, xR, rg0, rg1, "url(#gG)"),
+        ribbon(xL + w, l2, l3, xR, rb0, rb1, "url(#gB)"),
+      ];
 
-      els.flows.innerHTML = [
-        ribbon(xL + w, r0, r1, xR, rr0, rr1, "url(#gRent)"),
-        ribbon(xL + w, g0, g1, xR, rg0, rg1, "url(#gGym)"),
-        ribbon(xL + w, b0, b1, xR, rb0, rb1, "url(#gBnpl)"),
-      ].join("");
+      let overflowNode = "";
+      if (overflow > 0) {
+        const ro0 = rb1 + 14, ro1 = ro0 + oH;
+        const lo0 = top + incH - Math.min(incH * 0.35, overflow * scale * 0.65);
+        paths.push(ribbon(xL + w, lo0, top + incH, xR, ro0, ro1, "url(#gO)"));
+        overflowNode = `
+          <rect x="${xR}" y="${ro0}" width="${w}" height="${oH}" rx="4" fill="#ef4444" />
+          <text x="${xR + 26}" y="${ro0 + 13}" class="n-title" style="fill:#fecaca">Unfunded Overflow</text>
+          <text x="${xR + 26}" y="${ro0 + 27}" class="n-val">${fmt(overflow)}</text>
+        `;
+      }
 
-      const deficitBadge = net < 0
-        ? `<text x="360" y="246" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="700">OVERDRAWN BY ${fmt(Math.abs(net))} ON DAY 1</text>`
-        : `<text x="360" y="246" text-anchor="middle" fill="#86efac" font-size="12" font-weight="700">BUFFER BEFORE FOOD: ${fmt(net)}</text>`;
+      flows.innerHTML = paths.join("");
 
-      els.nodes.innerHTML = `
-        <rect x="${xL}" y="${topY}" width="${w}" height="${incH}" rx="5" fill="#22c55e" />
-        <text x="${xL - 10}" y="${topY + 16}" text-anchor="end" class="node-title">Income</text>
-        <text x="${xL - 10}" y="${topY + 32}" text-anchor="end" class="node-val">${fmt(income)}</text>
+      const statusText = left < 0
+        ? `DAY-1 DEFICIT: -${fmt(Math.abs(left))} AFTER EXPENSES`
+        : `REMAINING AFTER EXPENSES: ${fmt(left)}`;
 
-        <rect x="${xR}" y="${rr0}" width="${w}" height="${rentH}" rx="4" fill="#38bdf8" />
-        <text x="${xR + w + 10}" y="${rr0 + 13}" class="node-title">Rent & Commute</text>
-        <text x="${xR + w + 10}" y="${rr0 + 27}" class="node-val">${fmt(rent)}</text>
+      nodes.innerHTML = `
+        <rect x="${xL}" y="${top}" width="${w}" height="${incH}" rx="5" fill="#22c55e" />
+        <text x="${xL - 12}" y="${top + 16}" text-anchor="end" class="n-title">Income</text>
+        <text x="${xL - 12}" y="${top + 32}" text-anchor="end" class="n-val">${fmt(inc)}</text>
 
-        <rect x="${xR}" y="${rg0}" width="${w}" height="${gymH}" rx="4" fill="#a78bfa" />
-        <text x="${xR + w + 10}" y="${rg0 + 13}" class="node-title">Gym & Subs</text>
-        <text x="${xR + w + 10}" y="${rg0 + 27}" class="node-val">${fmt(gym)}</text>
+        <rect x="${xR}" y="${rr0}" width="${w}" height="${rH}" rx="4" fill="#38bdf8" />
+        <text x="${xR + 26}" y="${rr0 + 13}" class="n-title">Rent & Commute</text>
+        <text x="${xR + 26}" y="${rr0 + 27}" class="n-val">${fmt(rent)}</text>
 
-        <rect x="${xR}" y="${rb0}" width="${w}" height="${bnplH}" rx="4" fill="#fb7185" />
-        <text x="${xR + w + 10}" y="${rb0 + 13}" class="node-title">EMIs & BNPL</text>
-        <text x="${xR + w + 10}" y="${rb0 + 27}" class="node-val">${fmt(bnpl)}</text>
+        <rect x="${xR}" y="${rg0}" width="${w}" height="${gH}" rx="4" fill="#a78bfa" />
+        <text x="${xR + 26}" y="${rg0 + 13}" class="n-title">Gym & Subs</text>
+        <text x="${xR + 26}" y="${rg0 + 27}" class="n-val">${fmt(gym)}</text>
 
-        ${deficitBadge}
+        <rect x="${xR}" y="${rb0}" width="${w}" height="${bH}" rx="4" fill="#fb7185" />
+        <text x="${xR + 26}" y="${rb0 + 13}" class="n-title">EMIs & BNPL</text>
+        <text x="${xR + 26}" y="${rb0 + 27}" class="n-val">${fmt(bnpl)}</text>
+
+        ${overflowNode}
+
+        <text x="400" y="252" text-anchor="middle" font-size="12.5" font-weight="700" fill="${left < 0 ? "#fca5a5" : "#86efac"}">${statusText}</text>
       `;
+
+      const bnplDelta = bnpl - BASE.bnpl;
+      const incDelta = inc - BASE.inc;
+      document.getElementById("deltaTag").textContent =
+        `BNPL delta: ${bnplDelta >= 0 ? "+" : ""}${fmt(bnplDelta)} · Pay delta: ${incDelta >= 0 ? "+" : ""}${fmt(incDelta)}`;
     }
 
-    ["income", "rent", "gym", "bnpl"].forEach((k) => els[k].addEventListener("input", render));
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      els.income.value = 9000;
-      els.rent.value = 4500;
-      els.gym.value = 2000;
-      els.bnpl.value = 3000;
-      render();
-    });
-    render();
+    Object.values(s).forEach((el) => el.addEventListener("input", () => {
+      syncPresetState(null);
+      draw();
+    }));
+
+    pBase.onclick = () => {
+      s.inc.value = BASE.inc; s.rent.value = BASE.rent; s.gym.value = BASE.gym; s.bnpl.value = BASE.bnpl;
+      syncPresetState(pBase); draw();
+    };
+    pRoll.onclick = () => {
+      s.bnpl.value = Math.min(15000, +s.bnpl.value + 750);
+      syncPresetState(pRoll); draw();
+    };
+    pRaise.onclick = () => {
+      s.inc.value = Math.min(30000, +s.inc.value + 2000);
+      syncPresetState(pRaise); draw();
+    };
+    draw();
   </script>
 </body>
 </html>
