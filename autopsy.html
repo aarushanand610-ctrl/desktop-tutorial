@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Day-1 Salary Autopsy</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0B1017; color: #F3F6FA; margin: 0; padding: 20px; }
+    .card { max-width: 520px; margin: 0 auto; background: #131B26; border: 1px solid #263244; border-radius: 14px; padding: 20px; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    .sub { color: #9FB0C7; font-size: 13px; margin-bottom: 18px; }
+    .row { margin-bottom: 14px; }
+    label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
+    input[type=range] { width: 100%; accent-color: #0A4E9A; }
+    .out { margin-top: 18px; padding: 14px; border-radius: 10px; background: #0B1017; border-left: 4px solid #C82814; }
+    .out.ok { border-left-color: #6A9918; }
+    .big { font-size: 24px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Day-1 Salary Autopsy</h1>
+    <div class="sub">Drag the sliders to test pre-food cash on payday.</div>
+    <div class="row"><label><span>Monthly Income</span><span id="incV"></span></label><input id="inc" type="range" min="5000" max="30000" step="500" value="9000"></div>
+    <div class="row"><label><span>Rent &amp; Commute</span><span id="rentV"></span></label><input id="rent" type="range" min="0" max="15000" step="500" value="4500"></div>
+    <div class="row"><label><span>Gym &amp; Subscriptions</span><span id="subV"></span></label><input id="sub" type="range" min="0" max="8000" step="500" value="2000"></div>
+    <div class="row"><label><span>Standing EMIs &amp; BNPL</span><span id="bnplV"></span></label><input id="bnpl" type="range" min="0" max="15000" step="500" value="3000"></div>
+    <div id="box" class="out">
+      <div>Total Day-1 Drains: <strong id="drains"></strong></div>
+      <div class="big" id="left"></div>
+    </div>
+  </div>
+  <script>
+    const ids = ["inc","rent","sub","bnpl"];
+    const fmt = n => (n < 0 ? "-" : "") + "₹" + Math.abs(n).toLocaleString("en-IN");
+    function calc() {
+      const inc = +incEl.value, rent = +rentEl.value, sub = +subEl.value, bnpl = +bnplEl.value;
+      incV.textContent = fmt(inc); rentV.textContent = fmt(rent); subV.textContent = fmt(sub); bnplV.textContent = fmt(bnpl);
+      const drains = rent + sub + bnpl;
+      const left = inc - drains;
+      drainsEl.textContent = fmt(drains);
+      leftEl.textContent = (left < 0 ? "Pre-food deficit: " : "Left before food: ") + fmt(left);
+      box.className = left >= 0 ? "out ok" : "out";
+    }
+    const [incEl, rentEl, subEl, bnplEl] = ids.map(id => document.getElementById(id));
+    const [incV, rentV, subV, bnplV] = ids.map(id => document.getElementById(id + "V"));
+    const drainsEl = document.getElementById("drains"), leftEl = document.getElementById("left"), box = document.getElementById("box");
+    [incEl, rentEl, subEl, bnplEl].forEach(el => el.addEventListener("input", calc));
+    calc();
+  </script>
+</body>
+</html>
