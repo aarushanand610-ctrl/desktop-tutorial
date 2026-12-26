@@ -1,9 +1,3 @@
-{"heroMode":"savings","labels":{"title":"Day-1 Salary Autopsy (₹9,000/mo)","subtitle":"See how fast fixed Day-1 bills eat your paycheck—and what actually stays","heroSubtitle":"Remaining cash after expenses","incomeLabel":"Monthly income","expenseLabel":"Day-1 expenses","slidersTitle":"Stress-test your paycheck","footerNote":"Illustrative Day-1 stress test (not a national average). Drag sliders to test bills and remaining cash after expenses.","currencySymbol":"₹","currencyLocale":"en-IN","savingsLabel":"Left after expenses","deficitLabel":"Shortfall after expenses"},"nodes":[{"key":"salary","label":"Monthly Income","type":"income","parent":"total_income","colorVar":"--chart-1","value":9000,"slider":{"min":2000,"max":30000,"step":500}},{"key":"total_income","label":"Total Income","type":"income","parent":null,"colorVar":"--chart-1","value":9000},{"key":"spending","label":"Day-1 Expenses","type":"expense","parent":null,"colorVar":"--chart-4"},{"key":"rent_commute","label":"Rent & Commute","type":"expense","parent":"spending","colorVar":"--chart-2","value":4500,"slider":{"min":0,"max":15000,"step":250}},{"key":"subscriptions","label":"Gym & Subscriptions","type":"expense","parent":"spending","colorVar":"--chart-5","value":2000,"slider":{"min":0,"max":8000,"step":100}},{"key":"existing_emis","label":"EMIs & BNPL","type":"expense","parent":"spending","colorVar":"--chart-4","value":3000,"slider":{"min":0,"max":15000,"step":250}}]}
-```eof
-
-Here is the patched, stage-ready `index.html` with all three fixes baked in: a **red overflow/rollover ribbon** when expenses exceed income, **responsive SVG label spacing** for phones and projectors, and **clearer preset states** (`Baseline`, `BNPL Rollover (+₹750)`, `Pay Raise (+₹2,000)`, plus an active highlight so you never lose track of a stacked click).
-
-```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -77,9 +71,8 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
     }
-    .btn:hover { border-color: #60a5fa; transform: translateY(-1px); }
+    .btn:hover { border-color: #60a5fa; }
     .btn.hot { border-color: rgba(251, 113, 133, 0.55); color: #fecdd3; }
     .btn.active { border-color: #38bdf8; background: #1c2e47; }
 
@@ -157,12 +150,12 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
       <div>
         <div class="tag">EDUTRI India · Slide 3 Live Autopsy</div>
         <h1>Day-1 Salary Autopsy</h1>
-        <p class="sub">Interactive paycheck stress test — see what actually stays after expenses.</p>
+        <p class="sub">Interactive paycheck stress test — remaining cash after expenses.</p>
       </div>
       <div class="presets">
         <button class="btn active" id="pBase" type="button">Baseline</button>
-        <button class="btn hot" id="pRoll" type="button">BNPL Rollover (+₹750)</button>
-        <button class="btn" id="pRaise" type="button">Pay Raise (+₹2,000)</button>
+        <button class="btn hot" id="pRoll" type="button">+₹750 BNPL</button>
+        <button class="btn" id="pRaise" type="button">+₹2,000 Pay</button>
       </div>
     </div>
 
@@ -192,10 +185,10 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
           <span><i style="background:var(--cyan)"></i>Rent & Commute</span>
           <span><i style="background:var(--violet)"></i>Gym & Subs</span>
           <span><i style="background:var(--rose)"></i>EMIs & BNPL</span>
-          <span><i style="background:var(--red)"></i>Overflow / Rollover</span>
+          <span><i style="background:var(--red)"></i>Shortfall</span>
         </div>
       </div>
-      <svg id="svg" class="sankey" viewBox="0 0 800 264" role="img" aria-label="Sankey flow diagram">
+      <svg id="svg" class="sankey" viewBox="0 0 800 280" role="img" aria-label="Sankey flow diagram">
         <defs>
           <linearGradient id="gR" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="#22c55e" stop-opacity="0.38" />
@@ -210,8 +203,8 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
             <stop offset="100%" stop-color="#fb7185" stop-opacity="0.86" />
           </linearGradient>
           <linearGradient id="gO" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.28" />
-            <stop offset="100%" stop-color="#ef4444" stop-opacity="0.85" />
+            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#ef4444" stop-opacity="0.82" />
           </linearGradient>
         </defs>
         <g id="flows"></g>
@@ -240,7 +233,7 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
 
     <div class="footnote">
       <span>Illustrative Day-1 stress test (not a national average).</span>
-      <span id="deltaTag">Rollover delta: ₹0 · Pay delta: ₹0</span>
+      <span id="deltaTag">BNPL delta: ₹0 · Pay delta: ₹0</span>
     </div>
   </div>
 
@@ -253,28 +246,31 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
       gym: document.getElementById("gym"),
       bnpl: document.getElementById("bnpl"),
     };
+    const svg = document.getElementById("svg");
     const flows = document.getElementById("flows");
     const nodes = document.getElementById("nodes");
     const pBase = document.getElementById("pBase");
     const pRoll = document.getElementById("pRoll");
     const pRaise = document.getElementById("pRaise");
 
-    const ribbon = (x1, y1a, y1b, x2, y2a, y2b, fill) => {
+    function ribbon(x1, y1a, y1b, x2, y2a, y2b, fill) {
       const mx = (x1 + x2) / 2;
       return `<path d="M ${x1} ${y1a} C ${mx} ${y1a}, ${mx} ${y2a}, ${x2} ${y2a} L ${x2} ${y2b} C ${mx} ${y2b}, ${mx} ${y1b}, ${x1} ${y1b} Z" fill="${fill}" />`;
-    };
+    }
 
-    function syncPresetState(mode) {
+    function setActive(btn) {
       [pBase, pRoll, pRaise].forEach((b) => b.classList.remove("active"));
-      if (mode) mode.classList.add("active");
+      if (btn) btn.classList.add("active");
     }
 
     function draw() {
-      const inc = +s.inc.value, rent = +s.rent.value, gym = +s.gym.value, bnpl = +s.bnpl.value;
+      const inc = +s.inc.value;
+      const rent = +s.rent.value;
+      const gym = +s.gym.value;
+      const bnpl = +s.bnpl.value;
       const exp = rent + gym + bnpl;
       const left = inc - exp;
-      const overflow = Math.max(0, exp - inc);
-      const fundedExp = Math.max(0, exp - overflow);
+      const shortfall = Math.max(0, exp - inc);
 
       document.getElementById("vInc").textContent = fmt(inc);
       document.getElementById("vRent").textContent = fmt(rent);
@@ -298,26 +294,34 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
         card.className = "kpi good";
         label.textContent = "Left after expenses";
         val.textContent = fmt(left);
-        runway.textContent = `~${Math.floor(left / 300)} days at ₹300/day discretionary`;
+        runway.textContent = `~${Math.floor(left / 300)} days at ₹300/day`;
       }
 
-      const denom = Math.max(inc, exp, 1);
-      const scale = 196 / denom;
-      const top = 22, xL = 148, xR = 548, w = 16;
-      const incH = Math.max(18, inc * scale);
-      const rH = Math.max(6, rent * scale), gH = Math.max(6, gym * scale), bH = Math.max(6, bnpl * scale);
-      const oH = overflow > 0 ? Math.max(10, overflow * scale) : 0;
+      const maxVal = Math.max(inc, exp, 1);
+      const scale = 175 / maxVal;
+      const top = 22;
+      const xL = 148;
+      const xR = 548;
+      const w = 16;
 
-      // Clamp funded ribbons to income height so overflow is visually separated
-      const fScale = exp > 0 ? Math.min(1, inc / exp) : 1;
+      const incH = Math.max(24, inc * scale);
+      const rH = Math.max(12, rent * scale);
+      const gH = Math.max(12, gym * scale);
+      const bH = Math.max(12, bnpl * scale);
+      const gap = 14;
+
+      const rr0 = top;
+      const rr1 = rr0 + rH;
+      const rg0 = rr1 + gap;
+      const rg1 = rg0 + gH;
+      const rb0 = rg1 + gap;
+      const rb1 = rb0 + bH;
+
+      const expSum = Math.max(exp, 1);
       const l0 = top;
-      const l1 = l0 + rent * fScale * scale;
-      const l2 = l1 + gym * fScale * scale;
-      const l3 = l2 + bnpl * fScale * scale;
-
-      const rr0 = top, rr1 = rr0 + rH;
-      const rg0 = rr1 + 14, rg1 = rg0 + gH;
-      const rb0 = rg1 + 14, rb1 = rb0 + bH;
+      const l1 = l0 + incH * (rent / expSum);
+      const l2 = l1 + incH * (gym / expSum);
+      const l3 = l2 + incH * (bnpl / expSum);
 
       const paths = [
         ribbon(xL + w, l0, l1, xR, rr0, rr1, "url(#gR)"),
@@ -325,23 +329,30 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
         ribbon(xL + w, l2, l3, xR, rb0, rb1, "url(#gB)"),
       ];
 
-      let overflowNode = "";
-      if (overflow > 0) {
-        const ro0 = rb1 + 14, ro1 = ro0 + oH;
-        const lo0 = top + incH - Math.min(incH * 0.35, overflow * scale * 0.65);
-        paths.push(ribbon(xL + w, lo0, top + incH, xR, ro0, ro1, "url(#gO)"));
-        overflowNode = `
-          <rect x="${xR}" y="${ro0}" width="${w}" height="${oH}" rx="4" fill="#ef4444" />
-          <text x="${xR + 26}" y="${ro0 + 13}" class="n-title" style="fill:#fecaca">Unfunded Overflow</text>
-          <text x="${xR + 26}" y="${ro0 + 27}" class="n-val">${fmt(overflow)}</text>
+      let bottomY = rb1;
+      let shortfallNode = "";
+      if (shortfall > 0) {
+        const sH = Math.max(18, shortfall * scale);
+        const rs0 = rb1 + gap;
+        const rs1 = rs0 + sH;
+        bottomY = rs1;
+        paths.push(ribbon(xL + w, top + incH - 8, top + incH, xR, rs0, rs1, "url(#gO)"));
+        shortfallNode = `
+          <rect x="${xR}" y="${rs0}" width="${w}" height="${sH}" rx="4" fill="#ef4444" />
+          <text x="${xR + 26}" y="${rs0 + 13}" class="n-title" style="fill:#fecaca">Shortfall</text>
+          <text x="${xR + 26}" y="${rs0 + 27}" class="n-val">-${fmt(shortfall)}</text>
         `;
       }
+
+      const footerY = Math.max(top + incH, bottomY) + 34;
+      const viewH = footerY + 18;
+      svg.setAttribute("viewBox", `0 0 800 ${viewH}`);
 
       flows.innerHTML = paths.join("");
 
       const statusText = left < 0
         ? `DAY-1 DEFICIT: -${fmt(Math.abs(left))} AFTER EXPENSES`
-        : `REMAINING AFTER EXPENSES: ${fmt(left)}`;
+        : `LEFT AFTER EXPENSES: ${fmt(left)}`;
 
       nodes.innerHTML = `
         <rect x="${xL}" y="${top}" width="${w}" height="${incH}" rx="5" fill="#22c55e" />
@@ -360,9 +371,9 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
         <text x="${xR + 26}" y="${rb0 + 13}" class="n-title">EMIs & BNPL</text>
         <text x="${xR + 26}" y="${rb0 + 27}" class="n-val">${fmt(bnpl)}</text>
 
-        ${overflowNode}
+        ${shortfallNode}
 
-        <text x="400" y="252" text-anchor="middle" font-size="12.5" font-weight="700" fill="${left < 0 ? "#fca5a5" : "#86efac"}">${statusText}</text>
+        <text x="400" y="${footerY}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${left < 0 ? "#fca5a5" : "#86efac"}">${statusText}</text>
       `;
 
       const bnplDelta = bnpl - BASE.bnpl;
@@ -372,21 +383,21 @@ Here is the patched, stage-ready `index.html` with all three fixes baked in: a *
     }
 
     Object.values(s).forEach((el) => el.addEventListener("input", () => {
-      syncPresetState(null);
+      setActive(null);
       draw();
     }));
 
     pBase.onclick = () => {
       s.inc.value = BASE.inc; s.rent.value = BASE.rent; s.gym.value = BASE.gym; s.bnpl.value = BASE.bnpl;
-      syncPresetState(pBase); draw();
+      setActive(pBase); draw();
     };
     pRoll.onclick = () => {
       s.bnpl.value = Math.min(15000, +s.bnpl.value + 750);
-      syncPresetState(pRoll); draw();
+      setActive(pRoll); draw();
     };
     pRaise.onclick = () => {
       s.inc.value = Math.min(30000, +s.inc.value + 2000);
-      syncPresetState(pRaise); draw();
+      setActive(pRaise); draw();
     };
     draw();
   </script>
